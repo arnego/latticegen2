@@ -42,6 +42,12 @@ DRAG_TRIANGLES = 1500
 WHEEL_FACTOR = 1.15
 MIN_SIZE = (480, 360)
 POINT_RADIUS = 5
+#: How far the detail box's top-left corner stands off the selected dot, in
+#: pixels along each axis, so the geometry round the dot stays in view.
+DETAIL_GAP = 28
+#: The ring round the selected place's dots: white, with a thin dark edge
+#: outside it so it reads on the background as well as on a tinted face.
+SELECTION_RING = 4
 REDRAW_DEBOUNCE_MS = 30
 
 
@@ -425,12 +431,15 @@ class BadGeometryViewer(tk.Toplevel):
         w, h = self._size()
         if self._bed is not None:
             self._draw_mesh(dragging)
-        anchors = self._draw_marks()
+        dots = self._draw_marks()
+        if self._detail is not None and self._detail in dots:
+            for p in dots[self._detail]:
+                self._ring(p, self._detail)
         self._draw_axes(h)
         c.create_text(10, 10, anchor="nw", text=CONTROLS_TEXT, fill="#8a8f96",
                       font=("TkDefaultFont", 8), tags=("controls",))
-        if self._detail is not None and self._detail in anchors:
-            self._draw_detail(*self._detail, anchors[self._detail], w, h)
+        if self._detail is not None and self._detail in dots:
+            self._draw_detail(*self._detail, dots[self._detail][0], w, h)
 
     def _draw_mesh(self, dragging: bool) -> None:
         keep = (view3d.thin(self._tris, DRAG_TRIANGLES) if dragging
@@ -456,9 +465,10 @@ class BadGeometryViewer(tk.Toplevel):
         draw_mesh(self.canvas, screen, depth, tris, normals_view, colours, tags=tags)
 
     def _draw_marks(self) -> dict:
-        """Every mark on top of the mesh; returns each place's screen anchor."""
+        """Every mark on top of the mesh; returns each place's dots on screen,
+        the one its detail box is anchored to first."""
         c = self.canvas
-        anchors = {}
+        dots = {}
         order = sorted(range(len(self._marks)), key=lambda i: self._marks[i].is_error)
         for i in order:
             mark = self._marks[i]
@@ -475,17 +485,26 @@ class BadGeometryViewer(tk.Toplevel):
                     c.create_line(*pts[0], *pts[1], fill="#333", width=1, tags=tag)
                     for p in pts:
                         self._dot(p, fill, tag)
-                at, _ = self.screen_of(self.to_bed(place.anchor()))
-                if place.kind != "segment":
-                    self._dot(at[0], fill, tag, ring=place.kind != "point")
-                anchors[(i, j)] = at[0]
-        return anchors
+                    dots[(i, j)] = [pts[0], pts[1]]
+                else:
+                    at, _ = self.screen_of(self.to_bed(place.anchor()))
+                    self._dot(at[0], fill, tag)
+                    dots[(i, j)] = [at[0]]
+        return dots
 
-    def _dot(self, p, fill: str, tag, ring: bool = False) -> None:
-        r = POINT_RADIUS + (1 if ring else 0)
+    def _dot(self, p, fill: str, tag) -> None:
+        r = POINT_RADIUS
         self.canvas.create_oval(p[0] - r, p[1] - r, p[0] + r, p[1] + r, fill=fill,
-                                outline="#ffffff" if ring else "#222222",
-                                width=2 if ring else 1, tags=tag)
+                                outline="#222222", width=1, tags=tag)
+
+    def _ring(self, p, key) -> None:
+        """Mark a dot as the selected one: a white ring round it, edged dark."""
+        tag = ("mark", f"place:{key[0]}:{key[1]}", "selection")
+        r = POINT_RADIUS + SELECTION_RING
+        self.canvas.create_oval(p[0] - r - 2, p[1] - r - 2, p[0] + r + 2, p[1] + r + 2,
+                                outline="#222222", width=1, tags=tag)
+        self.canvas.create_oval(p[0] - r, p[1] - r, p[0] + r, p[1] + r,
+                                outline="#ffffff", width=3, tags=tag)
 
     def _draw_box(self, lo, hi, fill: str, tag) -> None:
         lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
@@ -518,8 +537,13 @@ class BadGeometryViewer(tk.Toplevel):
                              font=("TkDefaultFont", 9), tags=("detail",))
         x0, y0, x1, y1 = c.bbox(text)
         bw, bh = x1 - x0 + 20, y1 - y0 + 16
-        x = at[0] + 14 if at[0] + 14 + bw < w else at[0] - 14 - bw
-        y = min(max(at[1] - bh / 2.0, 6), max(h - bh - 6, 6))
+        # The dot sits off the box's top-left corner, DETAIL_GAP out along
+        # each axis. Where the box would leave the view it goes to the other
+        # side of the dot, the dot then off its right or bottom corner.
+        x = at[0] + DETAIL_GAP if at[0] + DETAIL_GAP + bw <= w else at[0] - DETAIL_GAP - bw
+        y = at[1] + DETAIL_GAP if at[1] + DETAIL_GAP + bh <= h else at[1] - DETAIL_GAP - bh
+        x = min(max(x, 6), max(w - bw - 6, 6))
+        y = min(max(y, 6), max(h - bh - 6, 6))
         c.coords(text, x + 10, y + 8)
         box = c.create_rectangle(x, y, x + bw, y + bh, fill="white",
                                  outline=_hex(mark.colour), width=2, tags=("detail",))

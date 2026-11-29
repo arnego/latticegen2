@@ -296,9 +296,12 @@ the window, which shows where the trouble is on the input itself:
   failure points at **red**: a point as a dot, a region as a box, a pair of
   points as two dots joined, an input face as that face tinted, with a pin at
   its centre. Marks are drawn over the part, so one behind it is still seen.
-  Clicking a mark opens a box beside it, bordered in its colour, with the
-  message's title, the place's own line of text, and what went wrong and what
-  it may cause; a click elsewhere or Esc closes it.
+  Clicking a mark selects it: its dot — both dots of a pair — gets a white
+  ring, edged dark so it shows on the background too, and a box opens with its
+  top-left corner 28 px off the dot along each axis, or on the dot's other side
+  where the view ends there. The box is bordered in the mark's colour and holds
+  the message's title, the place's own line of text, and what went wrong and
+  what it may cause; a click elsewhere or Esc closes it.
 * **Overlays.** The view fills the window. Over its top-right corner sit a
   **Show overhangs** tick box, always shown and unticked by default, which tints
   what will be supported in the same **blue** as the small view; and beneath it

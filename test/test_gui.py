@@ -1414,3 +1414,49 @@ def test_the_viewer_fits_the_part_once_its_first_mesh_arrives(tk_root):
         assert v.camera[0] < marks_only
     finally:
         v.close()
+
+
+def test_the_selected_dot_is_ringed_in_white_and_its_box_hangs_off_its_corner(tk_root):
+    from latticegen2.gui.badgeom import DETAIL_GAP
+
+    v = _viewer(tk_root, _sample_marks())
+    try:
+        c = v.canvas
+
+        def white_rings():
+            return [i for i in c.find_all() if c.type(i) == "oval"
+                    and c.itemcget(i, "outline").lower() in ("#ffffff", "white")]
+
+        # Nothing selected: no dot carries a white ring, a face's pin included.
+        v.redraw()
+        assert not white_rings() and not c.find_withtag("selection")
+        (sx, sy), = v.screen_of(v.to_bed((10, 10, 10)))[0]
+        v.click(sx, sy)
+        assert v.detail == (0, 0)
+        rings = white_rings()
+        assert len(rings) == 1 and "place:0:0" in c.gettags(rings[0])
+        x0, y0, x1, y1 = c.coords(rings[0])
+        assert abs((x0 + x1) / 2 - sx) < 0.5 and abs((y0 + y1) / 2 - sy) < 0.5
+        # The box's top-left corner stands off the dot by DETAIL_GAP each way,
+        # where it fits there: move the dot near the view's top-left corner.
+        v._pan = (v._pan[0] + 120 - sx, v._pan[1] + 120 - sy)
+        v.redraw()
+        (sx, sy), = v.screen_of(v.to_bed((10, 10, 10)))[0]
+        (box,) = [i for i in c.find_withtag("detail") if c.type(i) == "rectangle"]
+        bx0, by0, bx1, by1 = c.coords(box)
+        assert (bx0, by0) == (pytest.approx(sx + DETAIL_GAP), pytest.approx(sy + DETAIL_GAP))
+        # Near the right and bottom edges it goes the other side of the dot,
+        # the dot then off its bottom-right corner.
+        w, h = c.winfo_width(), c.winfo_height()
+        v._pan = (v._pan[0] + (w - 40) - sx, v._pan[1] + (h - 40) - sy)
+        v.redraw()
+        (sx, sy), = v.screen_of(v.to_bed((10, 10, 10)))[0]
+        (box,) = [i for i in c.find_withtag("detail") if c.type(i) == "rectangle"]
+        _bx0, _by0, bx1, by1 = c.coords(box)
+        assert (bx1, by1) == (pytest.approx(sx - DETAIL_GAP), pytest.approx(sy - DETAIL_GAP))
+        # Selecting another place moves the ring with it.
+        v.focus_on(1, 0)
+        rings = white_rings()
+        assert len(rings) == 1 and "place:1:0" in c.gettags(rings[0])
+    finally:
+        v.close()

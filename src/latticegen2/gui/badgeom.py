@@ -45,9 +45,10 @@ POINT_RADIUS = 5
 #: How far the detail box's top-left corner stands off the selected dot, in
 #: pixels along each axis, so the geometry round the dot stays in view.
 DETAIL_GAP = 28
-#: The ring round the selected place's dots: white, with a thin dark edge
-#: outside it so it reads on the background as well as on a tinted face.
-SELECTION_RING = 4
+#: The ring round the selected place's dots: white, its inner edge on the
+#: dot's own edge, with a thin dark edge outside it so it reads on the
+#: background as well as on a tinted face. Its width, in pixels.
+SELECTION_RING = 3
 REDRAW_DEBOUNCE_MS = 30
 
 
@@ -500,11 +501,14 @@ class BadGeometryViewer(tk.Toplevel):
     def _ring(self, p, key) -> None:
         """Mark a dot as the selected one: a white ring round it, edged dark."""
         tag = ("mark", f"place:{key[0]}:{key[1]}", "selection")
-        r = POINT_RADIUS + SELECTION_RING
-        self.canvas.create_oval(p[0] - r - 2, p[1] - r - 2, p[0] + r + 2, p[1] + r + 2,
+        # A canvas outline is centred on the oval's edge, so the white ring's
+        # radius is the dot's plus half its width: no gap between the two.
+        r = POINT_RADIUS + SELECTION_RING / 2.0
+        edge = POINT_RADIUS + SELECTION_RING + 0.5
+        self.canvas.create_oval(p[0] - edge, p[1] - edge, p[0] + edge, p[1] + edge,
                                 outline="#222222", width=1, tags=tag)
         self.canvas.create_oval(p[0] - r, p[1] - r, p[0] + r, p[1] + r,
-                                outline="#ffffff", width=3, tags=tag)
+                                outline="#ffffff", width=SELECTION_RING, tags=tag)
 
     def _draw_box(self, lo, hi, fill: str, tag) -> None:
         lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)

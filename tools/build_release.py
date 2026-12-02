@@ -156,7 +156,7 @@ def stage_payload(ref: str, dest: Path):
     ).stdout
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tar:
         tar.extractall(dest)
-    for required in ("src/main.py", "src/latticegen2/gui/__init__.py"):
+    for required in ("src/main.py", "src/latticegen2/gui/__init__.py", "config.ini"):
         if not (dest / required).exists():
             raise SystemExit(
                 f"FAILED: staged payload has no {required} -- check .gitattributes")

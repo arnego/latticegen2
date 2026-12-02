@@ -36,8 +36,6 @@ CONTROLS_TEXT = ("Rotate: left drag  ·  Pan: middle drag  ·  Zoom: wheel  ·  
 #: How far a left press may move and still be a click on a mark, in pixels.
 #: Past it the press is a rotation, so a click never turns the part.
 CLICK_SLOP = 3
-#: Triangles drawn while a button is held; the full mesh comes back on release.
-DRAG_TRIANGLES = 1500
 #: The wheel's zoom per notch.
 WHEEL_FACTOR = 1.15
 MIN_SIZE = (480, 360)
@@ -72,8 +70,15 @@ class BadGeometryViewer(tk.Toplevel):
     with ``face`` and the boxes possibly ``None``, or ``None`` for no mesh."""
 
     def __init__(self, master, orient=_orient.IDENTITY, mesh=None, marks=(),
-                 on_close=None):
+                 on_close=None, drag_triangles: "int | None" = None):
         super().__init__(master)
+        #: Triangles drawn while a button is held; the full mesh comes back on
+        #: release. config.ini's ``[gui] bad_geometry_drag_triangles``.
+        if drag_triangles is None:
+            from .. import config
+
+            drag_triangles = config.load().gui.bad_geometry_drag_triangles
+        self._drag_triangles = int(drag_triangles)
         self.title("latticegen2 — bad geometry")
         # Kept over the window that opened it -- but only a shown one: on
         # Windows a window transient to a withdrawn master is never mapped.
@@ -443,7 +448,7 @@ class BadGeometryViewer(tk.Toplevel):
             self._draw_detail(*self._detail, dots[self._detail][0], w, h)
 
     def _draw_mesh(self, dragging: bool) -> None:
-        keep = (view3d.thin(self._tris, DRAG_TRIANGLES) if dragging
+        keep = (view3d.thin(self._tris, self._drag_triangles) if dragging
                 else np.arange(len(self._tris)))
         tris = self._tris[keep]
         colours = np.tile(np.asarray(BODY_COLOUR, dtype=float), (len(tris), 1))

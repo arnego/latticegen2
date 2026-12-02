@@ -101,7 +101,7 @@ def test_a_window_that_cannot_start_reports_one_line_and_no_traceback(monkeypatc
     nothing at all."""
     import latticegen2.gui as gui
 
-    def explode():
+    def explode(settings=None):
         raise ImportError("No module named '_tkinter'")
 
     monkeypatch.setattr(gui, "_report_startup_failure", gui._report_startup_failure)
@@ -113,6 +113,24 @@ def test_a_window_that_cannot_start_reports_one_line_and_no_traceback(monkeypatc
     assert captured.err.count("FAILED:") == 1
     assert "_tkinter" in captured.err
     assert "Traceback" not in captured.err
+
+
+def test_a_window_with_a_broken_config_ini_says_so_in_one_line(tmp_path, monkeypatch, capsys):
+    """config.ini is checked before Tk starts, through the same channel, so a
+    windowed start with a broken file names the file and the setting."""
+    from latticegen2 import config
+
+    bad = tmp_path / "config.ini"
+    bad.write_text("[gui]\norientation_view_triangles = 4000\n", encoding="utf-8")
+    monkeypatch.setenv(config.ENV_VAR, str(bad))
+    monkeypatch.setattr("latticegen2.__main__._display_available", lambda: True)
+    code = main(["--gui"])
+    captured = capsys.readouterr()
+    assert code == 1
+    assert captured.err.count("FAILED:") == 1
+    assert "missing the setting 'orientation_drag_triangles'" in captured.err
+    assert str(bad) in captured.err
+    assert "command line is unaffected" not in captured.err
 
 
 def test_a_failure_on_an_input_face_marks_it_just_before_the_result(tmp_path, capsys):

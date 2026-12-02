@@ -117,6 +117,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAILED: -i/--input is required.\n\n{USAGE}", file=sys.stderr)
         return 2
 
+    # config.ini, checked before anything else so a missing or broken file is
+    # one line and exit 2 rather than a failure somewhere later. The window
+    # checks it inside `gui.run`, whose failure channel works under pythonw.
+    from .config import load as load_config
+
+    try:
+        load_config()
+    except LatticeGenError as exc:
+        print(f"FAILED: {exc}", file=sys.stderr)
+        return exc.exit_code
+
     # The window's helper for drawing the input on the print bed
     # (latticegen2.preview). Transport, like `--progress-stream`: no log, no
     # temp folder, no pipeline.

@@ -1134,11 +1134,29 @@ def test_the_overhang_tint_is_blue_in_both_views():
     assert orientview.OVERHANG_COLOUR not in (marks.ERROR_COLOUR, marks.WARNING_COLOUR)
 
 
-def test_the_viewer_cap_is_the_helpers():
-    from latticegen2 import preview
-    from latticegen2.gui import app
+def test_the_window_takes_its_triangle_caps_from_config_ini(tk_root, monkeypatch):
+    from latticegen2 import config
+    from latticegen2.gui import app as app_mod
 
-    assert app.VIEWER_TRIANGLES == preview.VIEWER_TRIANGLES
+    settings = config.Settings(gui=config.GuiSettings(
+        orientation_view_triangles=111, orientation_drag_triangles=444,
+        bad_geometry_view_triangles=222,
+        bad_geometry_drag_triangles=333))
+    asked = []
+
+    class FakePreview:
+        def __init__(self, path, out, max_triangles):
+            asked.append(max_triangles)
+
+    monkeypatch.setattr(app_mod, "Preview", FakePreview)
+    a = app_mod.App(tk_root, settings)
+    assert a.gui_settings.bad_geometry_drag_triangles == 333
+    assert a.view._drag_triangles == 444
+    a.input_var.set(__file__)
+    a._request_preview()
+    a._run_input = __file__
+    a._start_viewer_preview()
+    assert asked == [111, 222]
 
 
 def _viewer(tk_root, marks_=(), orient=(0, 0, 0)):

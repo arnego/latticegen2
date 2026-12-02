@@ -540,9 +540,12 @@ def scenario_bad_geometry_failure(outdir: str) -> Report:
 
     from latticegen2.gui import marks as gui_marks
 
+    from latticegen2 import config as lg_config
+
     npz = os.path.join(outdir, "bad-failure-preview.npz")
+    cap = lg_config.load().gui.bad_geometry_view_triangles
     pv = subprocess.run([PYTHON, MAIN, "--preview-mesh", BAD_FAILURE, npz,
-                         "--max-triangles", "12000"], capture_output=True, text=True, cwd=ROOT)
+                         "--max-triangles", str(cap)], capture_output=True, text=True, cwd=ROOT)
     found = None
     if pv.returncode == 0 and faces:
         with np.load(npz) as z:

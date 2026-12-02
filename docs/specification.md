@@ -189,7 +189,9 @@ unchanged.
 **How the input gets drawn.** The window loads no geometry kernel, so it cannot
 read a STEP file. It starts a short-lived helper — `src/main.py --preview-mesh
 <input> <npz>`, transport like `--progress-stream` and equally absent from §3's
-table — which tessellates the input coarsely (at most 4,000 triangles) and
+table — which tessellates the input coarsely (at most `orientation_view_triangles`
+of [`config.ini`](../config.ini), 5,000 as shipped, and
+`orientation_drag_triangles`, 1,000, while it is dragged) and
 writes plain arrays; the view shows the axes alone until that arrives. The
 preview is a `tkinter.Canvas` and a painter's sort, so it adds no dependency.
 While the mouse is down a reduced copy is drawn so the drag stays smooth. The
@@ -291,7 +293,9 @@ the window, which shows where the trouble is on the input itself:
   small view shades it, through the same renderer, without the print bed. The
   run's orientation and input are taken when `Start!` is pressed, so editing
   the fields afterwards moves nothing. It first shows the small view's mesh,
-  then a finer one (12,000 triangles) from the same helper.
+  then a finer one (`bad_geometry_view_triangles`, 20,000 as shipped) from
+  the same helper, and a reduced copy (`bad_geometry_drag_triangles`, 2,000)
+  while a button is held.
 * **Marks.** Every place a warning points at is **yellow**, every place a
   failure points at **red**: a point as a dot, a region as a box, a pair of
   points as two dots joined, an input face as that face tinted, with a pin at

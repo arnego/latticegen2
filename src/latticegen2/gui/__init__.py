@@ -27,9 +27,12 @@ def run() -> int:
     the least diagnosable failure this tool could have.
     """
     try:
+        from ..config import load
+
+        settings = load()      # before Tk, so a broken config.ini says so
         from .app import launch
 
-        return launch()
+        return launch(settings)
     except BaseException as exc:  # noqa: BLE001 - the last line of defence
         _report_startup_failure(exc)
         return 1
@@ -50,12 +53,17 @@ def _report_startup_failure(exc: BaseException) -> None:
     """
     import sys
 
-    message = (
-        f"latticegen2 could not start its window.\n\n"
-        f"{type(exc).__name__}: {exc}\n\n"
-        f"The command line is unaffected: run latticegen2 with parameters "
-        f"(-i, -cc, -t) for the usual behaviour, or with --help for usage."
-    )
+    from ..config import ConfigError
+
+    if isinstance(exc, ConfigError):
+        message = f"latticegen2 could not start.\n\n{exc}"
+    else:
+        message = (
+            f"latticegen2 could not start its window.\n\n"
+            f"{type(exc).__name__}: {exc}\n\n"
+            f"The command line is unaffected: run latticegen2 with parameters "
+            f"(-i, -cc, -t) for the usual behaviour, or with --help for usage."
+        )
     stderr = getattr(sys, "stderr", None)
     if stderr is not None:
         print(f"FAILED: {message}", file=stderr)

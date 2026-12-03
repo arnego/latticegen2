@@ -101,8 +101,17 @@ version you will install into.
 > measurements. It is most of the download size.
 
 No install step is needed for latticegen2 itself — it runs straight from a
-checkout via `src/main.py` or the wrapper scripts. To install it as a command
-instead, `python -m pip install .` provides a `latticegen2` entry point.
+checkout or a release bundle via the wrapper scripts or `src/main.py`. It is
+not installed with `pip install .`: it runs from its application folder,
+where `config.ini` is.
+
+### Settings file
+
+[`config.ini`](config.ini), beside the launchers, holds settings that tune
+latticegen2 itself — such as how much detail the window's 3D views draw —
+and never the lattice it generates. Open it in a text editor; each setting is
+explained in the file. latticegen2 reads it at every start and refuses to start,
+naming the problem, if it is missing or a setting is invalid.
 
 ## Usage
 
@@ -447,6 +456,7 @@ explains how to profile one.
 | `src/latticegen2/` | The package |
 | `src/latticegen2/gui/` | The graphical front-end. Imports no geometry module — it runs `src/main.py` as a child process |
 | `src/main.py` | Runnable entry point for a bare checkout |
+| `config.ini` | Settings for the tool itself, read at every start |
 | `test/` | pytest suite and the STEP test assets |
 | `tools/` | `e2e.py`, `verify_geometry.py`, and `prototypes/` (standalone benchmarks for the design's load-bearing assumptions) |
 | `docs/` | Specification, algorithm, and testing guide |

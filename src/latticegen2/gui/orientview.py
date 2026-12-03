@@ -23,10 +23,6 @@ from .. import orient as _orient
 from . import view3d
 
 WIDTH, HEIGHT = 210, 190
-DRAG_TRIANGLES = 700
-"""Triangles drawn while the mouse is down. A canvas redraws a few thousand
-polygons in tens of milliseconds, which is fine for a click and not for a drag;
-the full mesh comes back on release."""
 
 AXIS_COLOURS = ("#d33", "#2a2", "#36c")
 #: What will be supported, here and in the bad-geometry viewer alike: blue, so
@@ -67,10 +63,17 @@ def draw_mesh(canvas: tk.Canvas, screen: np.ndarray, depth: np.ndarray,
 
 
 class OrientationView(tk.Canvas):
-    def __init__(self, master, on_drag, **kw):
+    def __init__(self, master, on_drag, drag_triangles: "int | None" = None, **kw):
         super().__init__(master, width=WIDTH, height=HEIGHT, highlightthickness=1,
                          highlightbackground="#bdbdbd", background="#fbfbfb", **kw)
         self._on_drag = on_drag
+        #: Triangles drawn while the mouse is down; the full mesh comes back on
+        #: release. config.ini's ``[gui] orientation_drag_triangles``.
+        if drag_triangles is None:
+            from .. import config
+
+            drag_triangles = config.load().gui.orientation_drag_triangles
+        self._drag_triangles = int(drag_triangles)
         self._verts = None
         self._tris = None
         self._normals = None
@@ -179,7 +182,7 @@ class OrientationView(tk.Canvas):
                 self.create_line(*s.ravel(), fill="#cfd6de")
 
         if verts is not None:
-            keep = (view3d.thin(self._tris, DRAG_TRIANGLES) if dragging
+            keep = (view3d.thin(self._tris, self._drag_triangles) if dragging
                     else np.arange(len(self._tris)))
             tris = self._tris[keep]
             normals_bed = self._normals[keep] @ R.T

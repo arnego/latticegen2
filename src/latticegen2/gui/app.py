@@ -23,6 +23,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .. import __version__, progress
+from .. import config as _config
 from ..cli import (
     CC_RANGE,
     CORES_RANGE,
@@ -41,11 +42,6 @@ from . import model
 from .model import RunState
 from .orientview import OrientationView
 from .runner import GRACE_SECONDS, LaunchError, Preview, Run, build_argv
-
-#: Triangles in the mesh the bad-geometry viewer asks for -- finer than the
-#: small view's, which it shows until this one arrives. The same figure as
-#: ``latticegen2.preview.VIEWER_TRIANGLES``; ``test_gui`` holds them equal.
-VIEWER_TRIANGLES = 12000
 
 POLL_MS = 100
 BAR_HEIGHT = 16
@@ -175,8 +171,10 @@ def start_hint(exc: LatticeGenError) -> str:
 
 
 class App:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, settings: "_config.Settings | None" = None):
         self.root = root
+        #: The ``[gui]`` section of config.ini: the triangle caps of both views.
+        self.gui_settings = (settings or _config.load()).gui
         self.run: Run | None = None
         self.state = RunState()
         #: Wall-clock deadline for force-stopping, and the run's own start.
@@ -302,7 +300,9 @@ class App:
         # out rather than hidden while it is unticked.
         bed = ttk.Frame(outer)
         bed.grid(row=5, column=0, columnspan=3, sticky="ew", pady=(6, 2))
-        self.view = OrientationView(bed, on_drag=self._dragged)
+        self.view = OrientationView(
+            bed, on_drag=self._dragged,
+            drag_triangles=self.gui_settings.orientation_drag_triangles)
         self.view.grid(row=0, column=0, rowspan=7, sticky="nw")
         side = ttk.Frame(bed)
         side.grid(row=0, column=1, sticky="nw", padx=(10, 0))
@@ -481,7 +481,8 @@ class App:
             self._preview_dir = tempfile.mkdtemp(prefix="latticegen2-preview-")
         try:
             self._preview = Preview(
-                path, os.path.join(self._preview_dir, f"{time.monotonic_ns()}.npz"))
+                path, os.path.join(self._preview_dir, f"{time.monotonic_ns()}.npz"),
+                max_triangles=self.gui_settings.orientation_view_triangles)
         except (LaunchError, OSError):
             self._preview = None      # no preview is not a reason to stop anyone
 
@@ -805,7 +806,8 @@ class App:
         same = self._mesh is not None and self._mesh_for == self._run_input
         self._viewer = BadGeometryViewer(
             self.root, orient=self._run_orient, mesh=self._mesh if same else None,
-            marks=self.state.marks, on_close=self._viewer_closed)
+            marks=self.state.marks, on_close=self._viewer_closed,
+            drag_triangles=self.gui_settings.bad_geometry_drag_triangles)
         self._viewer_marks = len(self.state.marks)
         self._start_viewer_preview()
 
@@ -819,7 +821,7 @@ class App:
         try:
             self._viewer_preview = Preview(
                 path, os.path.join(self._preview_dir, f"v{time.monotonic_ns()}.npz"),
-                max_triangles=VIEWER_TRIANGLES)
+                max_triangles=self.gui_settings.bad_geometry_view_triangles)
         except (LaunchError, OSError):
             self._viewer_preview = None   # the small view's mesh will do
 
@@ -901,9 +903,9 @@ class App:
             sticky="e", pady=(8, 0))
 
 
-def launch() -> int:
+def launch(settings: "_config.Settings | None" = None) -> int:
     root = tk.Tk()
-    App(root)
+    App(root, settings)
     root.mainloop()
     return 0
 

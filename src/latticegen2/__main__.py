@@ -119,11 +119,25 @@ def main(argv: list[str] | None = None) -> int:
 
     # The window's helper for drawing the input on the print bed
     # (latticegen2.preview). Transport, like `--progress-stream`: no log, no
-    # temp folder, no pipeline.
+    # temp folder, no pipeline. Dispatched before the config.ini check: it is
+    # given its cap as an argument and reads no setting, and the window drops
+    # its stderr, so a config.ini broken while the window is open would
+    # otherwise leave the view empty with no reason shown.
     if argv[:1] == ["--preview-mesh"]:
         from .preview import main as preview_main
 
         return preview_main(argv[1:])
+
+    # config.ini, checked before anything else so a missing or broken file is
+    # one line and exit 2 rather than a failure somewhere later. The window
+    # checks it inside `gui.run`, whose failure channel works under pythonw.
+    from .config import load as load_config
+
+    try:
+        load_config()
+    except LatticeGenError as exc:
+        print(f"FAILED: {exc}", file=sys.stderr)
+        return exc.exit_code
 
     try:
         args = parse_args(argv)

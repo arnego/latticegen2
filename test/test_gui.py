@@ -667,10 +667,9 @@ def test_force_stop_is_scheduled_on_the_wall_clock(tmp_path, monkeypatch, tk_roo
 
 
 def test_a_missing_main_script_is_a_message_rather_than_a_silent_no_op(monkeypatch):
-    """`pip install .` puts this package where there is no `src/` above it.
+    """A package copied out of its application folder has no `src/` above it.
 
-    The console script then reaches the window with no arguments, and `Popen`
-    would raise `FileNotFoundError` into a Tk callback — where a windowed
+    `Popen` would then raise `FileNotFoundError` into a Tk callback — where a windowed
     process has nowhere to print it, so pressing Start did nothing at all.
     """
     from latticegen2.gui import runner

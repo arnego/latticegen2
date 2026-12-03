@@ -3,7 +3,7 @@
 The window imports no geometry kernel (:mod:`latticegen2.gui`), so it cannot
 read a STEP file itself. It runs this instead, as a short-lived child:
 
-    python src/main.py --preview-mesh <input.step> <out.npz>
+    python src/main.py --preview-mesh <input.step> <out.npz> --max-triangles N
 
 which reads the file, tessellates it coarsely, and writes plain arrays the
 window can draw. Like ``--progress-stream`` it is transport rather than a

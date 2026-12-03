@@ -32,7 +32,7 @@ Run data from the script including:
 - **Runtime environment:** Windows 11 offline workstation and Linux command line
 - **Language/runtime:** **Python 3.11+**.
 - **Offline requirement:** Package must run with **zero network access**. Satisfied two ways: a published release bundle needs no network at any point (the portable flavour needs no install either), and from a checkout the dependencies are ordinary wheels installable with `pip install --no-index --find-links` — see README.md "Installation". Nothing contacts the network at run time: no package manager, license check or telemetry. The CI smoke gate proves this rather than assuming it, by installing with `--no-index` and running the extracted bundle.
-- **Packaging form:** invoked as `python src/main.py <args>`, with a thin `latticegen2.bat` (Windows) / `latticegen2.sh` (Linux) wrapper provided for convenience (implemented: [latticegen2.bat](../latticegen2.bat), [latticegen2.sh](../latticegen2.sh)). No install step is needed; `pip install .` optionally provides a `latticegen2` console script. **Started with no arguments at all, and where a display exists, the launcher opens the graphical front-end instead** (§3.1); it is built on the standard library's `tkinter`, so it adds no packaged dependency, though portable bundles consequently redistribute Tcl/Tk (see [licenses/LICENSES.md](../licenses/LICENSES.md)).
+- **Packaging form:** invoked as `python src/main.py <args>`, with a thin `latticegen2.bat` (Windows) / `latticegen2.sh` (Linux) wrapper provided for convenience (implemented: [latticegen2.bat](../latticegen2.bat), [latticegen2.sh](../latticegen2.sh)). No install step is needed, and none is offered: latticegen2 runs from its application folder, where `config.ini` is (§3.1), so `pyproject.toml` declares no console script. **Started with no arguments at all, and where a display exists, the launcher opens the graphical front-end instead** (§3.1); it is built on the standard library's `tkinter`, so it adds no packaged dependency, though portable bundles consequently redistribute Tcl/Tk (see [licenses/LICENSES.md](../licenses/LICENSES.md)).
 - **Distribution form:** per-platform **offline bundles**, published as GitHub release assets by [`.github/workflows/release.yml`](../.github/workflows/release.yml) on a `v*` tag, in two flavours for each of Windows and Linux x86-64:
   - *portable* — carries a relocatable CPython with every dependency installed. Extract and run: no Python on the target, no install step, no admin rights, no network.
   - *wheels* — source plus the dependency wheels and an `install` script, for a target that already has Python 3.11.
@@ -188,7 +188,7 @@ unchanged.
 
 **How the input gets drawn.** The window loads no geometry kernel, so it cannot
 read a STEP file. It starts a short-lived helper — `src/main.py --preview-mesh
-<input> <npz>`, transport like `--progress-stream` and equally absent from §3's
+<input> <npz> --max-triangles N`, transport like `--progress-stream` and equally absent from §3's
 table — which tessellates the input coarsely (at most `orientation_view_triangles`
 of [`config.ini`](../config.ini), 5,000 as shipped, and
 `orientation_drag_triangles`, 1,000, while it is dragged) and

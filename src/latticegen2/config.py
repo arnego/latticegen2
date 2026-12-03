@@ -26,8 +26,7 @@ from .errors import LatticeGenError
 
 FILE_NAME = "config.ini"
 
-#: Overrides where the file is looked for -- for an installed copy
-#: (``pip install .``), whose package has no application folder around it.
+#: Overrides where the file is looked for.
 ENV_VAR = "LATTICEGEN2_CONFIG"
 
 
@@ -55,9 +54,12 @@ class Settings:
     gui: GuiSettings
 
 
-#: Smallest value each ``[gui]`` setting accepts. A cap below a few hundred
-#: triangles cannot show a part's shape at all.
+#: Smallest and largest value each ``[gui]`` setting accepts. A cap below a
+#: few hundred triangles cannot show a part's shape at all; one far past a
+#: million asks the preview mesher for a mesh that can exhaust memory, which a
+#: mistyped extra zero should not be able to do.
 GUI_MINIMUM = 100
+GUI_MAXIMUM = 1_000_000
 
 
 def default_path() -> Path:
@@ -82,7 +84,9 @@ def load(path: "str | os.PathLike | None" = None) -> Settings:
     parser = configparser.ConfigParser(
         inline_comment_prefixes=("#", ";"), interpolation=None)
     try:
-        with open(path, encoding="utf-8") as fh:
+        # utf-8-sig: an editor that writes a byte-order mark (older Notepad's
+        # "UTF-8") would otherwise glue it to the first section header.
+        with open(path, encoding="utf-8-sig") as fh:
             parser.read_file(fh)
     except (OSError, UnicodeDecodeError) as exc:
         raise ConfigError(f"could not read {where}: {exc}") from exc
@@ -96,10 +100,11 @@ def load(path: "str | os.PathLike | None" = None) -> Settings:
                           f"the sections are: [gui].")
     if not parser.has_section("gui"):
         raise ConfigError(f"{where} has no [gui] section.")
-    return Settings(gui=_section(parser, "gui", GuiSettings, GUI_MINIMUM, where))
+    return Settings(gui=_section(parser, "gui", GuiSettings, GUI_MINIMUM,
+                                 GUI_MAXIMUM, where))
 
 
-def _section(parser, name: str, cls, minimum: int, where: str):
+def _section(parser, name: str, cls, minimum: int, maximum: int, where: str):
     names = [f.name for f in fields(cls)]
     sec = parser[name]
     for key in sec:
@@ -116,8 +121,8 @@ def _section(parser, name: str, cls, minimum: int, where: str):
         except ValueError:
             raise ConfigError(f"{where}: [{name}] {key} must be a whole number, "
                               f"not '{raw}'.") from None
-        if value < minimum:
-            raise ConfigError(f"{where}: [{name}] {key} must be at least {minimum}, "
-                              f"not {value}.")
+        if not minimum <= value <= maximum:
+            raise ConfigError(f"{where}: [{name}] {key} must be from {minimum} to "
+                              f"{maximum:,}, not {value:,}.")
         values[key] = value
     return cls(**values)

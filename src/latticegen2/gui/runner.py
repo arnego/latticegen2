@@ -56,7 +56,7 @@ class LaunchError(RuntimeError):
 def main_script() -> str:
     """``src/main.py``, resolved from this package's own location.
 
-    Deliberately not the installed console script and not ``-m latticegen2``:
+    Deliberately not ``-m latticegen2``:
     boundary workers re-import ``__main__`` under ``spawn``, and ``src/main.py``
     is what puts ``src/`` on their path (latticegen2.bat, specification.md §2).
     Launching anything else would be a different program to the one every other
@@ -67,9 +67,8 @@ def main_script() -> str:
     if not os.path.isfile(path):
         # Reachable, and worth naming rather than letting `Popen` raise a bare
         # FileNotFoundError into a Tk callback where nothing would show it: a
-        # `pip install .` puts this package under site-packages, where there is
-        # no `src/` above it, and `pyproject.toml`'s console script reaches the
-        # window with no arguments.
+        # package copied out of its application folder (into site-packages, say)
+        # has no `src/` above it.
         raise LaunchError(
             f"cannot find {path}. The graphical front-end runs the pipeline from "
             f"a checkout or a release bundle; an installed package has no "

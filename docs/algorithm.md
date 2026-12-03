@@ -2501,7 +2501,7 @@ program builds itself.
   |---|---|
   | 0 | Success |
   | 1 | An unexpected exception reached the top level, or the launcher's interpreter cannot load the dependencies (see below) |
-  | 2 | Parameter validation failure (before any computation) |
+  | 2 | Parameter validation failure, or a missing or invalid `config.ini` (before any computation) |
   | 3 | Input geometry read/parse failure, or a mesh too unfaithful to classify against |
   | 4 | Geometry processing failure (boundary trim, an interface that failed to close, an invalid output solid) |
   | 5 | Resource limits — retained for compatibility, currently unreachable |
@@ -2756,6 +2756,7 @@ Alternatives evaluated and rejected:
 | Module | Implements |
 |---|---|
 | [`src/latticegen2/cli.py`](../src/latticegen2/cli.py) | CLI parsing and validation, output path resolution, `--cores` budget resolution |
+| [`src/latticegen2/config.py`](../src/latticegen2/config.py) | Reading and checking `config.ini`, the tool's own settings (the window's triangle caps, specification.md §3.1), at every start |
 | [`src/latticegen2/sysinfo.py`](../src/latticegen2/sysinfo.py) | Machine detection behind that budget: logical core count (specification.md §3) |
 | [`src/latticegen2/lattice.py`](../src/latticegen2/lattice.py) | §2 (directions, basis, node enumeration, index range), §3.1 (profile), half-struts |
 | [`src/latticegen2/occ.py`](../src/latticegen2/occ.py) | OCCT helpers: STEP I/O, measurement, meshing, sewing, validity (whole-shape and the batched per-face scan behind §8's repair), pinhole-wire removal (§7), sub-micron cap removal and its local check (§9, §14.3 S6), the sew's two-rung vertex-tolerance repair (§8), the input's own seam gaps (§7.4), and the STEP round-trip measurements — tolerance against feature size (§7.3), pcurve-versus-3D-curve deviation, and the tessellation of the written body with the finer-ruler second pass that decides what one of its readings means (§9) |

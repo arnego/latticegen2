@@ -33,7 +33,7 @@ else
     PY=python3
 fi
 
-# Always launch src/main.py rather than the installed console script: boundary
+# Always launch src/main.py rather than `python -m latticegen2`: boundary
 # workers use multiprocessing "spawn", which re-imports this __main__ module in
 # each child, and main.py is what puts src/ on sys.path for them.
 #

@@ -39,7 +39,7 @@ start "" "%PYW%" "%~dp0src\main.py" --gui
 exit /b 0
 
 :cli
-REM Always launch src/main.py rather than the installed console script: boundary
+REM Always launch src/main.py rather than `python -m latticegen2`: boundary
 REM workers use multiprocessing "spawn", which re-imports this __main__ module in
 REM each child, and main.py is what puts src/ on sys.path for them.
 "%PY%" "%~dp0src\main.py" %*
